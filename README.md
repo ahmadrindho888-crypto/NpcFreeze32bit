@@ -6,10 +6,8 @@ If your code is very performance heavy, you might want to use your own stuff. Ot
 
 Supported games:
 - GTA: SA v2.00
-- GTA: SA v2.10 (64-bit)
 
-# How to use me?
-It's an empty project. Simply open it in VS Code (preferred way) and start doing everything right there!
+this Beta version 
 
 # Requirements
 - Android NDK, C++17 or newer
