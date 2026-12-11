@@ -16,7 +16,12 @@ jobs:
 
       - name: Download AML Headers
         run: |
-          git clone --depth 1 https://github.com/AndroidModLoader/AndroidModLoader.git AML-src
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git AML-src
+
+      - name: Check AML Headers
+        run: |
+          ls -la AML-src/include/mod/
+          test -f AML-src/include/mod/amlmod.h
 
       - name: Install NDK
         run: |
