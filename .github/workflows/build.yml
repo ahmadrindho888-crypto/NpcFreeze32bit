@@ -14,16 +14,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Download AML Headers
         run: |
           git clone --depth 1 https://github.com/AndroidModLoader/AndroidModLoader.git AML-src
 
       - name: Install NDK
         run: |
-          sdkmanager "ndk;27.2.12479018"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
 
       - name: Build ARM32
         run: |
