@@ -19,19 +19,21 @@ jobs:
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
-
           if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: sdkmanager tidak ditemukan"
+            echo "sdkmanager tidak ditemukan"
             exit 1
           fi
-
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          echo "SDK Manager: $SDKMANAGER"
+          echo "SDK Manager ditemukan"
 
-      - name: Install Android NDK
+      - name: Accept Licenses
         shell: bash
         run: |
-          yes | sdkmanager --licenses
+          yes | sdkmanager --licenses || true
+
+      - name: Install NDK
+        shell: bash
+        run: |
           sdkmanager "ndk;27.2.12479018"
 
       - name: Build ARM32
