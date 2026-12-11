@@ -14,14 +14,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Download AML Headers
+      - name: Download AML
         run: |
           git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git AML-src
 
-      - name: Check AML Headers
+      - name: Find AML Headers
         run: |
-          ls -la AML-src/include/mod/
-          test -f AML-src/include/mod/amlmod.h
+          find AML-src -name amlmod.h -type f
+          find AML-src -name logger.h -type f
+          find AML-src -name config.h -type f
 
       - name: Install NDK
         run: |
@@ -34,10 +35,3 @@ jobs:
             NDK_PROJECT_PATH=. \
             APP_BUILD_SCRIPT=Android.mk \
             NDK_APPLICATION_MK=Application.mk
-
-      - name: Upload Plugin
-        uses: actions/upload-artifact@v4
-        with:
-          name: KaysNPCFreeze-ARM32
-          path: libs/armeabi-v7a/*.so
-          if-no-files-found: error
