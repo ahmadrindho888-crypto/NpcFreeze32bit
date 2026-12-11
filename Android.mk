@@ -1,13 +1,22 @@
 LOCAL_PATH := $(call my-dir)
 
 include $(CLEAR_VARS)
+
 LOCAL_CPP_EXTENSION := .cpp .cc
+
 ifeq ($(TARGET_ARCH_ABI), armeabi-v7a)
-    LOCAL_MODULE := AML_PSDK_Template
+    LOCAL_MODULE := KaysNPCFreeze
 else
-    LOCAL_MODULE := AML_PSDK_Template64
+    LOCAL_MODULE := KaysNPCFreeze64
 endif
+
 LOCAL_SRC_FILES := main.cpp mod/logger.cpp mod/config.cpp
+
+LOCAL_C_INCLUDES += \
+    $(LOCAL_PATH) \
+    $(LOCAL_PATH)/AML-src/include
+
 LOCAL_CXXFLAGS += -O2 -DNDEBUG -std=c++17
 LOCAL_LDLIBS += -llog
+
 include $(BUILD_SHARED_LIBRARY)
