@@ -13,8 +13,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Check Android SDK
+  run: |
+    echo "ANDROID_HOME=$ANDROID_HOME"
+    $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --version
 
       - name: Install NDK
         run: sdkmanager "ndk;27.2.12479018"
