@@ -14,37 +14,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Locate Android SDK
-        shell: bash
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager tidak ditemukan"
-            exit 1
-          fi
-          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          echo "SDK Manager ditemukan"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Accept Licenses
-        shell: bash
+      - name: Download AML Headers
         run: |
-          yes | sdkmanager --licenses || true
+          git clone --depth 1 https://github.com/AndroidModLoader/AndroidModLoader.git AML-src
 
       - name: Install NDK
-        shell: bash
         run: |
           sdkmanager "ndk;27.2.12479018"
 
       - name: Build ARM32
-        shell: bash
         run: |
           "$ANDROID_HOME/ndk/27.2.12479018/ndk-build" \
             NDK_PROJECT_PATH=. \
             APP_BUILD_SCRIPT=Android.mk \
             NDK_APPLICATION_MK=Application.mk
 
-      - name: Upload plugin
+      - name: Upload Plugin
         uses: actions/upload-artifact@v4
         with:
           name: KaysNPCFreeze-ARM32
