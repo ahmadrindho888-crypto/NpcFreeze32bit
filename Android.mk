@@ -4,7 +4,7 @@ include $(CLEAR_VARS)
 
 LOCAL_MODULE := KaysNPCFreeze
 
-LOCAL_SRC_FILES := main.cpp mod/logger.cpp mod/config.cpp
+LOCAL_SRC_FILES := main.cpp
 
 LOCAL_C_INCLUDES += \
     $(LOCAL_PATH) \
