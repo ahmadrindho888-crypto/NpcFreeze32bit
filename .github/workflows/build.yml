@@ -14,18 +14,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check Android SDK
+      - name: Locate Android SDK
+        shell: bash
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          which sdkmanager
-          sdkmanager --version
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
 
-      - name: Install NDK
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager tidak ditemukan"
+            exit 1
+          fi
+
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "SDK Manager: $SDKMANAGER"
+
+      - name: Install Android NDK
+        shell: bash
         run: |
           yes | sdkmanager --licenses
           sdkmanager "ndk;27.2.12479018"
 
       - name: Build ARM32
+        shell: bash
         run: |
           "$ANDROID_HOME/ndk/27.2.12479018/ndk-build" \
             NDK_PROJECT_PATH=. \
@@ -37,3 +47,4 @@ jobs:
         with:
           name: KaysNPCFreeze-ARM32
           path: libs/armeabi-v7a/*.so
+          if-no-files-found: error
