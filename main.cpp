@@ -7,7 +7,7 @@
 #include <aml-psdk/game_sa/entity/Ped.h>
 #include <aml-psdk/game_sa/other/Pools.h>
 #include <aml-psdk/game_sa/engine/Sprite2d.h>
-#include <aml-psdk/game_sa/Font.h>
+#include <aml-psdk/game_sa/engine/Font.h>
 
 MYMODCFG(net.kays.npccontrol, Kays NPC Control, 1.0, Kays)
 
