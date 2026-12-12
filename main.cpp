@@ -26,12 +26,18 @@ static int g_FrozenCount = 0;
 static int g_SelectedPedRef = -1;
 static bool g_MenuOpen = false;
 
-// Tombol N - tetap.
+// =====================================================
+// BUTTON N
+// =====================================================
+
 static const float BUTTON_X = 35.0f;
 static const float BUTTON_Y = 120.0f;
 static const float BUTTON_SIZE = 54.0f;
 
-// Popup besar.
+// =====================================================
+// MENU SIZE
+// =====================================================
+
 static const float MENU_X = BUTTON_X + 65.0f;
 static const float MENU_Y = BUTTON_Y;
 static const float MENU_W = 340.0f;
@@ -63,7 +69,7 @@ static CPed* GetPlayer()
 }
 
 // =====================================================
-// FIND NPC
+// FIND NEAREST NPC
 // =====================================================
 
 static CPed* FindNearestNPC()
@@ -121,6 +127,10 @@ static int FindFrozenIndex(int ref)
     return -1;
 }
 
+// =====================================================
+// FREEZE NPC
+// =====================================================
+
 static bool AddFrozenPed(CPed* ped)
 {
     if (!ped || !ped->IsAlive())
@@ -163,12 +173,17 @@ static bool AddFrozenPed(CPed* ped)
     return true;
 }
 
+// =====================================================
+// UNFREEZE NPC
+// =====================================================
+
 static void RestoreFrozenIndex(int index)
 {
     if (index < 0 || index >= g_FrozenCount)
         return;
 
     FrozenPedRecord record = g_Frozen[index];
+
     CPed* ped = CPools::GetPed(record.ref);
 
     if (ped)
@@ -197,7 +212,7 @@ static void RestoreFrozenIndex(int index)
 }
 
 // =====================================================
-// FREEZE FUNCTIONS
+// FREEZE NEAREST
 // =====================================================
 
 static void FreezeNearest()
@@ -219,12 +234,17 @@ static void FreezeNearest()
     }
 }
 
+// =====================================================
+// UNFREEZE SELECTED
+// =====================================================
+
 static void UnfreezeSelected()
 {
     if (g_SelectedPedRef < 0)
         return;
 
-    int index = FindFrozenIndex(g_SelectedPedRef);
+    int index =
+        FindFrozenIndex(g_SelectedPedRef);
 
     if (index >= 0)
         RestoreFrozenIndex(index);
@@ -233,6 +253,10 @@ static void UnfreezeSelected()
 
     logger->Info("NPC unfrozen");
 }
+
+// =====================================================
+// FREEZE ALL
+// =====================================================
 
 static void FreezeAll()
 {
@@ -256,6 +280,10 @@ static void FreezeAll()
     logger->Info("Freeze All complete");
 }
 
+// =====================================================
+// UNFREEZE ALL
+// =====================================================
+
 static void UnfreezeAll()
 {
     while (g_FrozenCount > 0)
@@ -267,7 +295,7 @@ static void UnfreezeAll()
 }
 
 // =====================================================
-// DRAWING
+// DRAW RECTANGLE
 // =====================================================
 
 static void DrawRect(
@@ -281,7 +309,10 @@ static void DrawRect(
     );
 }
 
-// Reset font state sebelum setiap teks digambar.
+// =====================================================
+// SAFE FONT
+// =====================================================
+
 static void DrawTextSafe(
     float x, float y,
     float scale,
@@ -289,27 +320,27 @@ static void DrawTextSafe(
 {
     CFont::PCSetFontStyle(FONT_GOTHIC);
 
-    // Warna putih.
-    CFont::Details().Color =
+    // Set font color to white.
+    CFont::Details.Color =
         CRGBA(255, 255, 255, 255);
 
-    // Reset alignment.
-    CFont::Details().Justify = 0;
-    CFont::Details().Centre = 0;
-    CFont::Details().RightJustify = 0;
+    // Reset text alignment.
+    CFont::Details.Justify = 0;
+    CFont::Details.Centre = 0;
+    CFont::Details.RightJustify = 0;
 
     // Reset background.
-    CFont::Details().Background = 0;
-    CFont::Details().BackgroundOutline = 0;
+    CFont::Details.Background = 0;
+    CFont::Details.BackgroundOutline = 0;
 
-    // Reset efek.
-    CFont::Details().Shadow = 0;
-    CFont::Details().EdgeAmount = 0;
+    // Reset font effects.
+    CFont::Details.Shadow = 0;
+    CFont::Details.EdgeAmount = 0;
 
-    // Pengaturan font.
-    CFont::Details().Proportional = 1;
-    CFont::Details().ScaleX = scale;
-    CFont::Details().ScaleY = scale;
+    // Font configuration.
+    CFont::Details.Proportional = 1;
+    CFont::Details.ScaleX = scale;
+    CFont::Details.ScaleY = scale;
 
     CFont::PrintString(x, y, value);
 }
@@ -348,7 +379,7 @@ static void DrawMenuButton(
 
 static void OnDrawing()
 {
-    // Tombol N.
+    // N BUTTON
     DrawRect(
         BUTTON_X + 2, BUTTON_Y + 3,
         BUTTON_SIZE, BUTTON_SIZE,
@@ -377,7 +408,7 @@ static void OnDrawing()
     if (!g_MenuOpen)
         return;
 
-    // Panel utama.
+    // MAIN PANEL
     DrawRect(
         MENU_X, MENU_Y,
         MENU_W, MENU_H,
@@ -390,7 +421,7 @@ static void OnDrawing()
         CRGBA(12, 23, 40, 250)
     );
 
-    // Judul.
+    // TITLE
     DrawTextSafe(
         MENU_X + 20,
         MENU_Y + 17,
@@ -398,7 +429,7 @@ static void OnDrawing()
         "KAYS NPC CONTROL"
     );
 
-    // Garis judul.
+    // TITLE LINE
     DrawRect(
         MENU_X + 15,
         MENU_Y + 48,
@@ -436,7 +467,7 @@ static void OnDrawing()
 }
 
 // =====================================================
-// TOUCH
+// TOUCH DETECTION
 // =====================================================
 
 static bool IsInside(
@@ -448,6 +479,10 @@ static bool IsInside(
            y >= top && y <= bottom;
 }
 
+// =====================================================
+// MENU ACTIONS
+// =====================================================
+
 static void HandleMenuTap(int x, int y)
 {
     float firstY = MENU_Y + 65.0f;
@@ -455,32 +490,40 @@ static void HandleMenuTap(int x, int y)
     if (IsInside(
         x, y,
         ITEM_X, firstY,
-        ITEM_X + ITEM_W, firstY + ITEM_H))
+        ITEM_X + ITEM_W,
+        firstY + ITEM_H))
     {
         FreezeNearest();
     }
     else if (IsInside(
         x, y,
         ITEM_X, firstY + 55,
-        ITEM_X + ITEM_W, firstY + 55 + ITEM_H))
+        ITEM_X + ITEM_W,
+        firstY + 55 + ITEM_H))
     {
         UnfreezeSelected();
     }
     else if (IsInside(
         x, y,
         ITEM_X, firstY + 110,
-        ITEM_X + ITEM_W, firstY + 110 + ITEM_H))
+        ITEM_X + ITEM_W,
+        firstY + 110 + ITEM_H))
     {
         FreezeAll();
     }
     else if (IsInside(
         x, y,
         ITEM_X, firstY + 165,
-        ITEM_X + ITEM_W, firstY + 165 + ITEM_H))
+        ITEM_X + ITEM_W,
+        firstY + 165 + ITEM_H))
     {
         UnfreezeAll();
     }
 }
+
+// =====================================================
+// TOUCH EVENT
+// =====================================================
 
 static void OnTouch(
     int actionType,
@@ -520,14 +563,15 @@ static void OnTouch(
 }
 
 // =====================================================
-// UPDATE
+// GAME UPDATE
 // =====================================================
 
 static void OnGameUpdate()
 {
     for (int i = 0; i < g_FrozenCount; )
     {
-        CPed* ped = CPools::GetPed(g_Frozen[i].ref);
+        CPed* ped =
+            CPools::GetPed(g_Frozen[i].ref);
 
         if (!ped || !ped->IsAlive())
         {
