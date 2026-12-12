@@ -1,3 +1,4 @@
+
 #include <mod/amlmod.h>
 #include <mod/logger.h>
 #include <mod/config.h>
@@ -7,7 +8,6 @@
 #include <aml-psdk/game_sa/entity/Ped.h>
 #include <aml-psdk/game_sa/other/Pools.h>
 #include <aml-psdk/game_sa/engine/Sprite2d.h>
-#include <aml-psdk/game_sa/engine/Font.h>
 
 MYMODCFG(net.kays.npccontrol, Kays NPC Control, 1.0, Kays)
 
@@ -26,7 +26,7 @@ static int g_SelectedPedRef = -1;
 
 static bool g_MenuOpen = false;
 
-// Posisi tombol N permanen.
+// Tombol N permanen dan tidak bisa digeser.
 static const float BUTTON_X = 35.0f;
 static const float BUTTON_Y = 120.0f;
 static const float BUTTON_SIZE = 54.0f;
@@ -252,25 +252,11 @@ static void DrawRect(
     );
 }
 
-static void DrawText(
-    float x,
-    float y,
-    float scale,
-    CRGBA color,
-    const char* value)
-{
-    CFont::SetScale(scale);
-    CFont::SetColor(color);
-    CFont::SetFontStyle(1);
-    CFont::PrintString(x, y, value);
-}
-
 static void DrawMenuButton(
     float x,
     float y,
     float w,
-    float h,
-    const char* label)
+    float h)
 {
     DrawRect(
         x, y, w, h,
@@ -280,12 +266,6 @@ static void DrawMenuButton(
     DrawRect(
         x + 2, y + 2, w - 4, h - 4,
         CRGBA(12, 20, 34, 245)
-    );
-
-    DrawText(
-        x + 12, y + 7, 0.85f,
-        CRGBA(225, 242, 255, 255),
-        label
     );
 }
 
@@ -316,14 +296,6 @@ static void OnDrawing()
         CRGBA(9, 20, 38, 245)
     );
 
-    DrawText(
-        BUTTON_X + 17,
-        BUTTON_Y + 10,
-        1.35f,
-        CRGBA(80, 195, 255, 255),
-        "N"
-    );
-
     if (!g_MenuOpen)
         return;
 
@@ -340,17 +312,12 @@ static void OnDrawing()
         CRGBA(12, 23, 40, 245)
     );
 
-    DrawText(
-        x + 12, y + 9, 1.0f,
-        CRGBA(55, 180, 255, 255),
-        "KAYS NPC CONTROL"
-    );
-
-    DrawMenuButton(x + 10, y + 36, 185, 29, "FREEZE NPC");
-    DrawMenuButton(x + 10, y + 71, 185, 29, "UNFREEZE NPC");
-    DrawMenuButton(x + 10, y + 106, 185, 29, "FREEZE ALL");
-    DrawMenuButton(x + 10, y + 141, 185, 29, "UNFREEZE ALL");
-    DrawMenuButton(x + 10, y + 176, 185, 22, "CLOSE");
+    // Lima tombol menu.
+    DrawMenuButton(x + 10, y + 36, 185, 29);
+    DrawMenuButton(x + 10, y + 71, 185, 29);
+    DrawMenuButton(x + 10, y + 106, 185, 29);
+    DrawMenuButton(x + 10, y + 141, 185, 29);
+    DrawMenuButton(x + 10, y + 176, 185, 22);
 }
 
 static bool IsInside(
@@ -414,10 +381,8 @@ static void OnTouch(
     if (actionType != 1)
         return;
 
-    // Jika menu terbuka.
     if (g_MenuOpen)
     {
-        // Tap tombol N untuk menutup menu.
         if (IsInside(
             x, y,
             BUTTON_X,
@@ -435,7 +400,6 @@ static void OnTouch(
         return;
     }
 
-    // Satu tap pada N membuka menu.
     if (IsInside(
         x, y,
         BUTTON_X,
