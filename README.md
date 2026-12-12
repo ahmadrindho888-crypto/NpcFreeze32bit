@@ -1,25 +1,88 @@
-# AML Plugin SDK
+Kays NPC Control V1
 
-A Plugin SDK for an easier mods creation for everyone!
+GTA San Andreas Android | AML Plugin
 
-If your code is very performance heavy, you might want to use your own stuff. Otherwise, feel free to use it!
+A lightweight GTA San Andreas Android plugin that lets you freeze and unfreeze NPCs directly through an in-game menu.
 
-Supported games:
-- GTA: SA v2.00
+Features
 
-this Beta version 
+- Freeze nearest NPC
+- Unfreeze NPC
+- Freeze all NPCs
+- Unfreeze all NPCs
+- Simple in-game menu
+- Lightweight interface
 
-# Requirements
-- Android NDK, C++17 or newer
+Supported Version
 
-I personally recommend using Visual Studio Code (VS Code) with PowerShell for better developing experience. If you're on Android, you're free to use different stuff, such as **AIDE - Android IDE**. You can also use AndroidIDE by **itsaky** if you know how to get it. Nothing limits your freedom!
+- Game: GTA San Andreas Android
+- Architecture: ARMv7 / 32-bit ("armeabi-v7a")
+- Mod Loader: Android Mod Loader (AML)
+- SDK: AML Plugin SDK (AML PSDK)
+- Plugin version: V1
 
-# Additional information
-The project for GTA-games is trying to utilise names that are found in DK22Pac/plugin-sdk for compatibility and better user experience. Check out the PC version!
+«64-bit support is not confirmed. This release is built for 32-bit ARM.»
 
-# Mods using PSDK (source code available, there is more mods now!)
-- https://github.com/AndroidModLoader/GTASA_OnlineRadio
-- https://github.com/TecoReacviteGaming/GTASA_CLEOVisualObject
-- https://github.com/AndroidModLoader/GTASA_PedFuncs
-- https://github.com/odeviceblack/aml-bikeflipfix
-- and many more..!
+Installation
+
+1. Install GTA San Andreas Android.
+2. Install and set up Android Mod Loader (AML).
+3. Download "libKaysNPCFreeze.so" from the Releases section.
+4. Open your GTA SA game folder.
+5. Find or create the "mods" folder.
+6. Put "libKaysNPCFreeze.so" inside the "mods" folder.
+7. Launch the game and check whether the plugin loads.
+
+Default AML mod folder:
+
+"/sdcard/Android/data/<game.package>/mods/"
+
+AML also supports an internal mod directory:
+
+"/sdcard/AMLMods/<game>/"
+
+The exact game package folder can differ depending on your GTA SA version.
+
+How to Use
+
+1. Enter the game.
+2. Tap the N button on the screen.
+3. The Kays NPC Control menu will appear.
+4. Select the feature you want.
+
+Menu Controls
+
+Menu| Function
+FREEZE NPC [1]| Freeze the nearest NPC
+UNFREEZE NPC| Unfreeze an NPC
+FREEZE ALL| Freeze all NPCs
+UNFREEZE ALL| Unfreeze all NPCs
+CREDIT : WINTERS| Plugin credits
+
+Credits
+
+- Plugin Developer: Winters
+- Android Mod Loader (AML): RusJJ
+- AML Plugin SDK (AML PSDK): AndroidModLoader
+- Game: Rockstar Games
+
+Special thanks to the AML and AML PSDK developers and contributors for their tools and development resources.
+
+Original Projects
+
+- AML: https://github.com/RusJJ/AndroidModLoader
+- AML PSDK: https://github.com/AndroidModLoader/aml-psdk
+
+YouTube
+
+Subscribe for more GTA SA Android mods, plugins, and projects:
+
+https://youtube.com/@winandls?si=Lq1y8iXz14Crw4Cg
+
+---
+
+Kays NPC Control V1
+
+Made with AML by Winters.
+
+This is a fan-made project and is not affiliated with or endorsed by Rockstar Games.
