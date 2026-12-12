@@ -26,21 +26,21 @@ static int g_FrozenCount = 0;
 static int g_SelectedPedRef = -1;
 static bool g_MenuOpen = false;
 
-// Tombol N tetap seperti versi sebelumnya.
+// Tombol N tetap.
 static const float BUTTON_X = 35.0f;
 static const float BUTTON_Y = 120.0f;
 static const float BUTTON_SIZE = 54.0f;
 
-// Panel menu diperbesar.
+// Popup diperbesar.
 static const float MENU_X = BUTTON_X + 65.0f;
 static const float MENU_Y = BUTTON_Y;
-static const float MENU_W = 240.0f;
-static const float MENU_H = 250.0f;
+static const float MENU_W = 340.0f;
+static const float MENU_H = 360.0f;
 
-static const float ITEM_X = MENU_X + 10.0f;
-static const float ITEM_W = 220.0f;
-static const float ITEM_H = 34.0f;
-static const float ITEM_GAP = 8.0f;
+static const float ITEM_X = MENU_X + 15.0f;
+static const float ITEM_W = 310.0f;
+static const float ITEM_H = 46.0f;
+static const float ITEM_GAP = 9.0f;
 
 static CPed* GetPlayer()
 {
@@ -141,9 +141,7 @@ static bool AddFrozenPed(CPed* ped)
     ped->m_vecTurnSpeed.y = 0.0f;
     ped->m_vecTurnSpeed.z = 0.0f;
 
-    // Percobaan menghentikan status membidik.
     ped->ClearAimFlag();
-
     ped->StopNonPartialAnims();
 
     return true;
@@ -185,7 +183,7 @@ static void FreezeNearest()
 
     if (!ped)
     {
-        logger->Info("Kays NPC Control: NPC tidak ditemukan");
+        logger->Info("NPC not found");
         return;
     }
 
@@ -194,7 +192,7 @@ static void FreezeNearest()
     if (AddFrozenPed(ped))
     {
         g_SelectedPedRef = ref;
-        logger->Info("NPC dibekukan");
+        logger->Info("NPC frozen");
     }
 }
 
@@ -209,7 +207,7 @@ static void UnfreezeSelected()
         RestoreFrozenIndex(index);
 
     g_SelectedPedRef = -1;
-    logger->Info("NPC dilepas");
+    logger->Info("NPC unfrozen");
 }
 
 static void FreezeAll()
@@ -231,7 +229,7 @@ static void FreezeAll()
         AddFrozenPed(ped);
     }
 
-    logger->Info("Freeze All selesai");
+    logger->Info("Freeze All complete");
 }
 
 static void UnfreezeAll()
@@ -240,7 +238,7 @@ static void UnfreezeAll()
         RestoreFrozenIndex(g_FrozenCount - 1);
 
     g_SelectedPedRef = -1;
-    logger->Info("Unfreeze All selesai");
+    logger->Info("Unfreeze All complete");
 }
 
 static void DrawRect(
@@ -254,8 +252,7 @@ static void DrawRect(
     );
 }
 
-// Tetap tidak memakai CFont::SetColor()
-// karena sebelumnya pernah menyebabkan crash.
+// Hindari SetColor karena pernah menyebabkan crash.
 static void DrawTextSafe(
     float x, float y,
     float scale,
@@ -281,18 +278,17 @@ static void DrawMenuButton(
         CRGBA(12, 20, 34, 250)
     );
 
-    // Font lebih kecil dan diberi ruang dari tepi tombol.
     DrawTextSafe(
-        x + 13.0f,
-        y + 8.0f,
-        0.72f,
+        x + 16.0f,
+        y + 13.0f,
+        0.85f,
         label
     );
 }
 
 static void OnDrawing()
 {
-    // Tombol N: posisi dan ukuran tetap.
+    // Tombol N tidak berubah.
     DrawRect(
         BUTTON_X + 2, BUTTON_Y + 3,
         BUTTON_SIZE, BUTTON_SIZE,
@@ -321,67 +317,51 @@ static void OnDrawing()
     if (!g_MenuOpen)
         return;
 
-    // Panel menu baru.
+    // Panel utama.
     DrawRect(
         MENU_X, MENU_Y,
         MENU_W, MENU_H,
-        CRGBA(0, 0, 0, 180)
+        CRGBA(0, 0, 0, 190)
     );
 
     DrawRect(
-        MENU_X + 2, MENU_Y + 2,
-        MENU_W - 4, MENU_H - 4,
+        MENU_X + 3, MENU_Y + 3,
+        MENU_W - 6, MENU_H - 6,
         CRGBA(12, 23, 40, 250)
     );
 
     // Judul.
     DrawTextSafe(
-        MENU_X + 14,
-        MENU_Y + 12,
-        0.78f,
+        MENU_X + 20,
+        MENU_Y + 17,
+        1.0f,
         "KAYS NPC CONTROL"
     );
 
-    // Garis pemisah judul.
     DrawRect(
-        MENU_X + 10,
-        MENU_Y + 35,
-        MENU_W - 20,
-        2,
-        CRGBA(0, 145, 255, 230)
+        MENU_X + 15,
+        MENU_Y + 48,
+        MENU_W - 30,
+        3,
+        CRGBA(0, 145, 255, 245)
     );
 
-    float firstY = MENU_Y + 43.0f;
+    float firstY = MENU_Y + 65.0f;
 
-    DrawMenuButton(
-        ITEM_X,
-        firstY,
-        "FREEZE NPC"
-    );
+    DrawMenuButton(ITEM_X, firstY,
+                   "FREEZE NPC [1]");
 
-    DrawMenuButton(
-        ITEM_X,
-        firstY + (ITEM_H + ITEM_GAP),
-        "UNFREEZE NPC"
-    );
+    DrawMenuButton(ITEM_X, firstY + 55,
+                   "UNFREEZE NPC");
 
-    DrawMenuButton(
-        ITEM_X,
-        firstY + (ITEM_H + ITEM_GAP) * 2,
-        "FREEZE ALL"
-    );
+    DrawMenuButton(ITEM_X, firstY + 110,
+                   "FREEZE ALL");
 
-    DrawMenuButton(
-        ITEM_X,
-        firstY + (ITEM_H + ITEM_GAP) * 3,
-        "UNFREEZE ALL"
-    );
+    DrawMenuButton(ITEM_X, firstY + 165,
+                   "UNFREEZE ALL");
 
-    DrawMenuButton(
-        ITEM_X,
-        firstY + (ITEM_H + ITEM_GAP) * 4,
-        "CLOSE"
-    );
+    DrawMenuButton(ITEM_X, firstY + 220,
+                   "CREDIT : WINTERS");
 }
 
 static bool IsInside(
@@ -395,7 +375,7 @@ static bool IsInside(
 
 static void HandleMenuTap(int x, int y)
 {
-    float firstY = MENU_Y + 43.0f;
+    float firstY = MENU_Y + 65.0f;
 
     if (IsInside(
         x, y,
@@ -406,31 +386,24 @@ static void HandleMenuTap(int x, int y)
     }
     else if (IsInside(
         x, y,
-        ITEM_X, firstY + 42,
-        ITEM_X + ITEM_W, firstY + 42 + ITEM_H))
+        ITEM_X, firstY + 55,
+        ITEM_X + ITEM_W, firstY + 55 + ITEM_H))
     {
         UnfreezeSelected();
     }
     else if (IsInside(
         x, y,
-        ITEM_X, firstY + 84,
-        ITEM_X + ITEM_W, firstY + 84 + ITEM_H))
+        ITEM_X, firstY + 110,
+        ITEM_X + ITEM_W, firstY + 110 + ITEM_H))
     {
         FreezeAll();
     }
     else if (IsInside(
         x, y,
-        ITEM_X, firstY + 126,
-        ITEM_X + ITEM_W, firstY + 126 + ITEM_H))
+        ITEM_X, firstY + 165,
+        ITEM_X + ITEM_W, firstY + 165 + ITEM_H))
     {
         UnfreezeAll();
-    }
-    else if (IsInside(
-        x, y,
-        ITEM_X, firstY + 168,
-        ITEM_X + ITEM_W, firstY + 168 + ITEM_H))
-    {
-        g_MenuOpen = false;
     }
 }
 
@@ -497,7 +470,6 @@ static void OnGameUpdate()
         ped->m_vecTurnSpeed.y = 0.0f;
         ped->m_vecTurnSpeed.z = 0.0f;
 
-        // Eksperimen: hapus status membidik setiap update.
         ped->ClearAimFlag();
 
         ++i;
