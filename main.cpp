@@ -6,7 +6,7 @@
 #include <aml-psdk/game_sa/Events.h>
 #include <aml-psdk/game_sa/entity/Ped.h>
 #include <aml-psdk/game_sa/other/Pools.h>
-#include <aml-psdk/game_sa/Sprite2d.h>
+#include <aml-psdk/game_sa/engine/Sprite2d.h>
 #include <aml-psdk/game_sa/Font.h>
 
 #include <time.h>
@@ -42,6 +42,7 @@ static long long NowMs()
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
+
     return (long long)ts.tv_sec * 1000LL +
            (long long)ts.tv_nsec / 1000000LL;
 }
@@ -71,13 +72,15 @@ static CPed* FindNearestNPC()
 
     CPed* nearest = nullptr;
     float nearestDistance = 999999.0f;
+
     CPedPool* pool = CPools::ms_pPedPool;
 
     for (int i = 0; i < pool->GetSize(); ++i)
     {
         CPed* ped = pool->GetAt(i);
 
-        if (!ped || ped == player || ped->IsPlayer() || !ped->IsAlive())
+        if (!ped || ped == player ||
+            ped->IsPlayer() || !ped->IsAlive())
             continue;
 
         CVector a = player->GetPosition();
@@ -86,6 +89,7 @@ static CPed* FindNearestNPC()
         float dx = a.x - b.x;
         float dy = a.y - b.y;
         float dz = a.z - b.z;
+
         float distance = dx * dx + dy * dy + dz * dz;
 
         if (distance < nearestDistance)
@@ -129,6 +133,7 @@ static bool AddFrozenPed(CPed* ped)
     }
 
     FrozenPedRecord& record = g_Frozen[g_FrozenCount++];
+
     record.ref = ref;
     record.oldDisableMoveForce = ped->bDisableMoveForce;
     record.oldDisableTurnForce = ped->bDisableTurnForce;
@@ -139,6 +144,7 @@ static bool AddFrozenPed(CPed* ped)
     ped->m_vecMoveSpeed.x = 0.0f;
     ped->m_vecMoveSpeed.y = 0.0f;
     ped->m_vecMoveSpeed.z = 0.0f;
+
     ped->m_vecTurnSpeed.x = 0.0f;
     ped->m_vecTurnSpeed.y = 0.0f;
     ped->m_vecTurnSpeed.z = 0.0f;
@@ -208,6 +214,7 @@ static void UnfreezeSelected()
         RestoreFrozenIndex(index);
 
     g_SelectedPedRef = -1;
+
     logger->Info("Kays NPC Control: NPC pilihan dilepas");
 }
 
@@ -223,7 +230,8 @@ static void FreezeAll()
     {
         CPed* ped = pool->GetAt(i);
 
-        if (!ped || ped == player || ped->IsPlayer() || !ped->IsAlive())
+        if (!ped || ped == player ||
+            ped->IsPlayer() || !ped->IsAlive())
             continue;
 
         AddFrozenPed(ped);
@@ -238,16 +246,25 @@ static void UnfreezeAll()
         RestoreFrozenIndex(g_FrozenCount - 1);
 
     g_SelectedPedRef = -1;
+
     logger->Info("Kays NPC Control: Unfreeze All selesai");
 }
 
 static void DrawRect(float x, float y, float w, float h, CRGBA color)
 {
-    CSprite2d::DrawRect(CRect(x, y, x + w, y + h), color);
+    CSprite2d::DrawRect(
+        CRect(x, y, x + w, y + h),
+        color
+    );
 }
 
-static void DrawText(float x, float y, float scale,
-                     CRGBA color, const char* value)
+static void DrawText(
+    float x,
+    float y,
+    float scale,
+    CRGBA color,
+    const char* value
+)
 {
     CFont::SetScale(scale);
     CFont::SetColor(color);
@@ -255,27 +272,67 @@ static void DrawText(float x, float y, float scale,
     CFont::PrintString(x, y, value);
 }
 
-static void DrawMenuButton(float x, float y, float w, float h,
-                           const char* label)
+static void DrawMenuButton(
+    float x,
+    float y,
+    float w,
+    float h,
+    const char* label
+)
 {
     DrawRect(x, y, w, h, CRGBA(0, 145, 255, 235));
-    DrawRect(x + 2, y + 2, w - 4, h - 4,
-             CRGBA(12, 20, 34, 245));
-    DrawText(x + 12, y + 7, 0.85f,
-             CRGBA(225, 242, 255, 255), label);
+
+    DrawRect(
+        x + 2,
+        y + 2,
+        w - 4,
+        h - 4,
+        CRGBA(12, 20, 34, 245)
+    );
+
+    DrawText(
+        x + 12,
+        y + 7,
+        0.85f,
+        CRGBA(225, 242, 255, 255),
+        label
+    );
 }
 
 static void OnDrawing()
 {
-    DrawRect(g_ButtonX + 2, g_ButtonY + 3,
-             54, 54, CRGBA(0, 0, 0, 130));
-    DrawRect(g_ButtonX, g_ButtonY,
-             54, 54, CRGBA(0, 150, 255, 245));
-    DrawRect(g_ButtonX + 3, g_ButtonY + 3,
-             48, 48, CRGBA(9, 20, 38, 245));
+    // Floating N button
+    DrawRect(
+        g_ButtonX + 2,
+        g_ButtonY + 3,
+        54,
+        54,
+        CRGBA(0, 0, 0, 130)
+    );
 
-    DrawText(g_ButtonX + 17, g_ButtonY + 10, 1.35f,
-             CRGBA(80, 195, 255, 255), "N");
+    DrawRect(
+        g_ButtonX,
+        g_ButtonY,
+        54,
+        54,
+        CRGBA(0, 150, 255, 245)
+    );
+
+    DrawRect(
+        g_ButtonX + 3,
+        g_ButtonY + 3,
+        48,
+        48,
+        CRGBA(9, 20, 38, 245)
+    );
+
+    DrawText(
+        g_ButtonX + 17,
+        g_ButtonY + 10,
+        1.35f,
+        CRGBA(80, 195, 255, 255),
+        "N"
+    );
 
     if (!g_MenuOpen)
         return;
@@ -283,12 +340,29 @@ static void OnDrawing()
     float x = g_ButtonX + 65.0f;
     float y = g_ButtonY;
 
-    DrawRect(x, y, 205, 205, CRGBA(0, 0, 0, 170));
-    DrawRect(x + 2, y + 2, 201, 201,
-             CRGBA(12, 23, 40, 245));
+    DrawRect(
+        x,
+        y,
+        205,
+        205,
+        CRGBA(0, 0, 0, 170)
+    );
 
-    DrawText(x + 12, y + 9, 1.0f,
-             CRGBA(55, 180, 255, 255), "KAYS NPC CONTROL");
+    DrawRect(
+        x + 2,
+        y + 2,
+        201,
+        201,
+        CRGBA(12, 23, 40, 245)
+    );
+
+    DrawText(
+        x + 12,
+        y + 9,
+        1.0f,
+        CRGBA(55, 180, 255, 255),
+        "KAYS NPC CONTROL"
+    );
 
     DrawMenuButton(x + 10, y + 36, 185, 29, "FREEZE NPC");
     DrawMenuButton(x + 10, y + 71, 185, 29, "UNFREEZE NPC");
@@ -297,10 +371,17 @@ static void OnDrawing()
     DrawMenuButton(x + 10, y + 176, 185, 22, "CLOSE");
 }
 
-static bool IsInside(float x, float y, float left, float top,
-                     float right, float bottom)
+static bool IsInside(
+    float x,
+    float y,
+    float left,
+    float top,
+    float right,
+    float bottom
+)
 {
-    return x >= left && x <= right && y >= top && y <= bottom;
+    return x >= left && x <= right &&
+           y >= top && y <= bottom;
 }
 
 static void HandleMenuTap(int x, int y)
@@ -309,32 +390,52 @@ static void HandleMenuTap(int x, int y)
     float my = g_ButtonY;
 
     if (IsInside(x, y, mx + 10, my + 36, mx + 195, my + 65))
+    {
         FreezeNearest();
+    }
     else if (IsInside(x, y, mx + 10, my + 71, mx + 195, my + 100))
+    {
         UnfreezeSelected();
+    }
     else if (IsInside(x, y, mx + 10, my + 106, mx + 195, my + 135))
+    {
         FreezeAll();
+    }
     else if (IsInside(x, y, mx + 10, my + 141, mx + 195, my + 170))
+    {
         UnfreezeAll();
+    }
     else if (IsInside(x, y, mx + 10, my + 176, mx + 195, my + 202))
+    {
         g_MenuOpen = false;
+    }
 }
 
 static void OnTouch(int actionType, int trackNum, int x, int y)
 {
+    // ACTION_DOWN
     if (actionType == 0)
     {
-        if (IsInside(x, y, g_ButtonX, g_ButtonY,
-                     g_ButtonX + 54, g_ButtonY + 54))
+        if (IsInside(
+            x,
+            y,
+            g_ButtonX,
+            g_ButtonY,
+            g_ButtonX + 54,
+            g_ButtonY + 54
+        ))
         {
             g_ButtonHeld = true;
             g_Dragging = false;
+
             g_DragOffsetX = x - g_ButtonX;
             g_DragOffsetY = y - g_ButtonY;
         }
+
         return;
     }
 
+    // ACTION_MOVE
     if (actionType == 2 && g_ButtonHeld)
     {
         float nx = (float)x - g_DragOffsetX;
@@ -342,6 +443,7 @@ static void OnTouch(int actionType, int trackNum, int x, int y)
 
         if (nx < 0.0f) nx = 0.0f;
         if (ny < 0.0f) ny = 0.0f;
+
         if (nx > 700.0f) nx = 700.0f;
         if (ny > 400.0f) ny = 400.0f;
 
@@ -350,9 +452,11 @@ static void OnTouch(int actionType, int trackNum, int x, int y)
 
         g_ButtonX = nx;
         g_ButtonY = ny;
+
         return;
     }
 
+    // ACTION_UP
     if (actionType != 1)
         return;
 
@@ -394,7 +498,8 @@ static void OnTouch(int actionType, int trackNum, int x, int y)
 
 static void OnGameUpdate()
 {
-    if (g_PendingTap && NowMs() - g_FirstTapTime > DOUBLE_TAP_MS)
+    if (g_PendingTap &&
+        NowMs() - g_FirstTapTime > DOUBLE_TAP_MS)
     {
         g_PendingTap = false;
         FreezeNearest();
@@ -429,7 +534,9 @@ static void OnGameUpdate()
 
     if (g_SelectedPedRef >= 0 &&
         FindFrozenIndex(g_SelectedPedRef) < 0)
+    {
         g_SelectedPedRef = -1;
+    }
 }
 
 ON_MOD_LOAD()
