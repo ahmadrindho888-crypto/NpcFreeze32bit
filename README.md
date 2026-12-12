@@ -3,7 +3,9 @@ NPC FREEZE V1
 GTA San Andreas Android | AML Plugin
 
 A lightweight GTA San Andreas Android plugin that lets you freeze and unfreeze NPCs directly through an in-game menu.
+## Screenshots
 
+![NPCFREEZE V1.00](Screenshot_20261212-225952.png)
 Features
 
 - Freeze nearest NPC
