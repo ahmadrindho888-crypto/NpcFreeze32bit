@@ -1,4 +1,4 @@
-Kays NPC Control V1
+NPC FREEZE V1
 
 GTA San Andreas Android | AML Plugin
 
@@ -81,7 +81,7 @@ https://youtube.com/@winandls?si=Lq1y8iXz14Crw4Cg
 
 ---
 
-Kays NPC Control V1
+NPC FREEZE V1
 
 Made with AML by Winters.
 
