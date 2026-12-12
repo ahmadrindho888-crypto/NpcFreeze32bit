@@ -7,11 +7,10 @@
 #include <aml-psdk/game_sa/entity/Ped.h>
 #include <aml-psdk/game_sa/other/Pools.h>
 #include <aml-psdk/game_sa/engine/Sprite2d.h>
-#include <aml-psdk/game_sa/engine/Font.h>
 
 #include <time.h>
 
-MYMODCFG(net.kays.npccontrol, Kays NPC Control, 1.0, Kays)
+MYMODCFG(net.kays.npccontrol, Kays NPC Control, 1.1, Kays)
 
 static const int MAX_FROZEN_PEDS = 128;
 static const long long DOUBLE_TAP_MS = 350;
@@ -32,30 +31,49 @@ static long long g_FirstTapTime = 0;
 
 static float g_ButtonX = 35.0f;
 static float g_ButtonY = 120.0f;
+
 static float g_DragOffsetX = 0.0f;
 static float g_DragOffsetY = 0.0f;
+
 static bool g_ButtonHeld = false;
 static bool g_Dragging = false;
 
 static long long NowMs() {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
+
     return (long long)ts.tv_sec * 1000LL +
            (long long)ts.tv_nsec / 1000000LL;
 }
 
+// =====================================
+// PLAYER
+// =====================================
+
 static CPed* GetPlayer() {
     typedef CPed* (*FindPlayerPed_t)(int);
 
-    static FindPlayerPed_t FindPlayerPed =
-        (FindPlayerPed_t)aml->GetSym(
+    static FindPlayerPed_t FindPlayerPed = nullptr;
+    static bool searched = false;
+
+    if (!searched) {
+        searched = true;
+
+        FindPlayerPed = (FindPlayerPed_t)aml->GetSym(
             aml->GetLibHandle("libGTASA.so"),
             "_Z13FindPlayerPedi"
         );
+    }
 
-    if (!FindPlayerPed) return nullptr;
+    if (!FindPlayerPed)
+        return nullptr;
+
     return FindPlayerPed(0);
 }
+
+// =====================================
+// NPC SEARCH
+// =====================================
 
 static CPed* FindNearestNPC() {
     CPed* player = GetPlayer();
@@ -65,22 +83,28 @@ static CPed* FindNearestNPC() {
 
     CPed* nearest = nullptr;
     float nearestDistance = 999999.0f;
+
     CPedPool* pool = CPools::ms_pPedPool;
+
+    CVector playerPos = player->GetPosition();
 
     for (int i = 0; i < pool->GetSize(); ++i) {
         CPed* ped = pool->GetAt(i);
 
-        if (!ped || ped == player ||
-            ped->IsPlayer() || !ped->IsAlive())
+        if (!ped || ped == player)
             continue;
 
-        CVector a = player->GetPosition();
-        CVector b = ped->GetPosition();
+        if (ped->IsPlayer() || !ped->IsAlive())
+            continue;
 
-        float dx = a.x - b.x;
-        float dy = a.y - b.y;
-        float dz = a.z - b.z;
-        float distance = dx * dx + dy * dy + dz * dz;
+        CVector pos = ped->GetPosition();
+
+        float dx = playerPos.x - pos.x;
+        float dy = playerPos.y - pos.y;
+        float dz = playerPos.z - pos.z;
+
+        float distance =
+            dx * dx + dy * dy + dz * dz;
 
         if (distance < nearestDistance) {
             nearestDistance = distance;
@@ -91,11 +115,16 @@ static CPed* FindNearestNPC() {
     return nearest;
 }
 
+// =====================================
+// FROZEN LIST
+// =====================================
+
 static int FindFrozenIndex(int ref) {
     for (int i = 0; i < g_FrozenCount; ++i) {
         if (g_Frozen[i].ref == ref)
             return i;
     }
+
     return -1;
 }
 
@@ -111,10 +140,8 @@ static bool AddFrozenPed(CPed* ped) {
     if (FindFrozenIndex(ref) >= 0)
         return true;
 
-    if (g_FrozenCount >= MAX_FROZEN_PEDS) {
-        logger->Info("Kays NPC Control: batas NPC tercapai");
+    if (g_FrozenCount >= MAX_FROZEN_PEDS)
         return false;
-    }
 
     FrozenPedRecord& record = g_Frozen[g_FrozenCount++];
 
@@ -143,11 +170,15 @@ static void RestoreFrozenIndex(int index) {
         return;
 
     FrozenPedRecord record = g_Frozen[index];
+
     CPed* ped = CPools::GetPed(record.ref);
 
     if (ped) {
-        ped->bDisableMoveForce = record.oldDisableMoveForce;
-        ped->bDisableTurnForce = record.oldDisableTurnForce;
+        ped->bDisableMoveForce =
+            record.oldDisableMoveForce;
+
+        ped->bDisableTurnForce =
+            record.oldDisableTurnForce;
 
         ped->m_vecMoveSpeed.x = 0.0f;
         ped->m_vecMoveSpeed.y = 0.0f;
@@ -166,11 +197,15 @@ static void RestoreFrozenIndex(int index) {
     --g_FrozenCount;
 }
 
+// =====================================
+// FREEZE ACTIONS
+// =====================================
+
 static void FreezeNearest() {
     CPed* ped = FindNearestNPC();
 
     if (!ped) {
-        logger->Info("Kays NPC Control: NPC tidak ditemukan");
+        logger->Info("NPC tidak ditemukan");
         return;
     }
 
@@ -178,7 +213,7 @@ static void FreezeNearest() {
 
     if (AddFrozenPed(ped)) {
         g_SelectedPedRef = ref;
-        logger->Info("Kays NPC Control: NPC dibekukan");
+        logger->Info("NPC berhasil dibekukan");
     }
 }
 
@@ -192,7 +227,8 @@ static void UnfreezeSelected() {
         RestoreFrozenIndex(index);
 
     g_SelectedPedRef = -1;
-    logger->Info("Kays NPC Control: NPC dilepas");
+
+    logger->Info("NPC dilepas");
 }
 
 static void FreezeAll() {
@@ -205,14 +241,16 @@ static void FreezeAll() {
     for (int i = 0; i < pool->GetSize(); ++i) {
         CPed* ped = pool->GetAt(i);
 
-        if (!ped || ped == player ||
-            ped->IsPlayer() || !ped->IsAlive())
+        if (!ped || ped == player)
+            continue;
+
+        if (ped->IsPlayer() || !ped->IsAlive())
             continue;
 
         AddFrozenPed(ped);
     }
 
-    logger->Info("Kays NPC Control: Freeze All selesai");
+    logger->Info("Freeze All selesai");
 }
 
 static void UnfreezeAll() {
@@ -220,46 +258,125 @@ static void UnfreezeAll() {
         RestoreFrozenIndex(g_FrozenCount - 1);
 
     g_SelectedPedRef = -1;
-    logger->Info("Kays NPC Control: Unfreeze All selesai");
+
+    logger->Info("Unfreeze All selesai");
 }
 
-static void DrawRect(float x, float y, float w, float h, CRGBA color) {
+// =====================================
+// DRAWING
+// =====================================
+
+static void DrawRect(
+    float x,
+    float y,
+    float w,
+    float h,
+    CRGBA color
+) {
+    if (w <= 0.0f || h <= 0.0f)
+        return;
+
     CSprite2d::DrawRect(
         CRect(x, y, x + w, y + h),
         color
     );
 }
 
-static void DrawText(float x, float y, float scale,
-                     CRGBA color, const char* value) {
-    CFont::SetScale(scale);
-    CFont::SetColor(color);
-    CFont::SetFontStyle(1);
-    CFont::PrintString(x, y, value);
+// Icon N menggunakan garis geometris.
+static void DrawNIcon(float x, float y) {
+    CRGBA white(80, 195, 255, 255);
+
+    DrawRect(x, y, 5, 25, white);
+    DrawRect(x + 15, y, 5, 25, white);
+
+    DrawRect(x + 5, y + 4, 4, 5, white);
+    DrawRect(x + 9, y + 9, 4, 5, white);
+    DrawRect(x + 13, y + 14, 3, 5, white);
 }
 
-static void DrawMenuButton(float x, float y, float w, float h,
-                           const char* label) {
-    DrawRect(x, y, w, h, CRGBA(0, 145, 255, 235));
-    DrawRect(x + 2, y + 2, w - 4, h - 4,
-             CRGBA(12, 20, 34, 245));
+// Ikon dekoratif tiap menu.
+static void DrawMenuIcon(float x, float y, int type) {
+    CRGBA icon(75, 190, 255, 255);
 
-    DrawText(x + 12, y + 7, 0.85f,
-             CRGBA(225, 242, 255, 255), label);
+    if (type == 0) {
+        DrawRect(x, y + 5, 18, 5, icon);
+        DrawRect(x + 6, y, 5, 15, icon);
+    }
+    else if (type == 1) {
+        DrawRect(x, y, 18, 5, icon);
+        DrawRect(x + 6, y + 5, 5, 10, icon);
+    }
+    else if (type == 2) {
+        DrawRect(x, y, 5, 18, icon);
+        DrawRect(x + 7, y, 5, 18, icon);
+        DrawRect(x + 14, y, 5, 18, icon);
+    }
+    else if (type == 3) {
+        DrawRect(x, y, 19, 4, icon);
+        DrawRect(x, y + 7, 19, 4, icon);
+        DrawRect(x, y + 14, 19, 4, icon);
+    }
+    else {
+        DrawRect(x, y, 18, 5, icon);
+        DrawRect(x, y + 5, 5, 10, icon);
+        DrawRect(x + 13, y + 5, 5, 10, icon);
+    }
 }
+
+static void DrawMenuButton(
+    float x,
+    float y,
+    float w,
+    float h,
+    int type
+) {
+    DrawRect(
+        x, y, w, h,
+        CRGBA(0, 130, 230, 255)
+    );
+
+    DrawRect(
+        x + 2, y + 2,
+        w - 4, h - 4,
+        CRGBA(12, 24, 42, 250)
+    );
+
+    DrawMenuIcon(x + 14, y + 6, type);
+}
+
+// =====================================
+// MAIN DRAW EVENT
+// =====================================
 
 static void OnDrawing() {
-    DrawRect(g_ButtonX + 2, g_ButtonY + 3,
-             54, 54, CRGBA(0, 0, 0, 130));
+    // Floating button shadow
+    DrawRect(
+        g_ButtonX + 3,
+        g_ButtonY + 4,
+        54,
+        54,
+        CRGBA(0, 0, 0, 130)
+    );
 
-    DrawRect(g_ButtonX, g_ButtonY,
-             54, 54, CRGBA(0, 150, 255, 245));
+    // Outer border
+    DrawRect(
+        g_ButtonX,
+        g_ButtonY,
+        54,
+        54,
+        CRGBA(0, 150, 255, 255)
+    );
 
-    DrawRect(g_ButtonX + 3, g_ButtonY + 3,
-             48, 48, CRGBA(9, 20, 38, 245));
+    // Inner button
+    DrawRect(
+        g_ButtonX + 3,
+        g_ButtonY + 3,
+        48,
+        48,
+        CRGBA(9, 20, 38, 245)
+    );
 
-    DrawText(g_ButtonX + 17, g_ButtonY + 10,
-             1.35f, CRGBA(80, 195, 255, 255), "N");
+    DrawNIcon(g_ButtonX + 17, g_ButtonY + 14);
 
     if (!g_MenuOpen)
         return;
@@ -267,23 +384,53 @@ static void OnDrawing() {
     float x = g_ButtonX + 65.0f;
     float y = g_ButtonY;
 
-    DrawRect(x, y, 205, 205, CRGBA(0, 0, 0, 170));
-    DrawRect(x + 2, y + 2, 201, 201,
-             CRGBA(12, 23, 40, 245));
+    // Menu shadow
+    DrawRect(
+        x + 4, y + 4,
+        205, 205,
+        CRGBA(0, 0, 0, 160)
+    );
 
-    DrawText(x + 12, y + 9, 1.0f,
-             CRGBA(55, 180, 255, 255),
-             "KAYS NPC CONTROL");
+    // Menu background
+    DrawRect(
+        x, y,
+        205, 205,
+        CRGBA(0, 145, 255, 255)
+    );
 
-    DrawMenuButton(x + 10, y + 36, 185, 29, "FREEZE NPC");
-    DrawMenuButton(x + 10, y + 71, 185, 29, "UNFREEZE NPC");
-    DrawMenuButton(x + 10, y + 106, 185, 29, "FREEZE ALL");
-    DrawMenuButton(x + 10, y + 141, 185, 29, "UNFREEZE ALL");
-    DrawMenuButton(x + 10, y + 176, 185, 22, "CLOSE");
+    DrawRect(
+        x + 2, y + 2,
+        201, 201,
+        CRGBA(12, 23, 40, 250)
+    );
+
+    // Header
+    DrawRect(
+        x + 10, y + 10,
+        185, 4,
+        CRGBA(50, 170, 255, 255)
+    );
+
+    // Menu buttons
+    DrawMenuButton(x + 10, y + 36, 185, 29, 0);
+    DrawMenuButton(x + 10, y + 71, 185, 29, 1);
+    DrawMenuButton(x + 10, y + 106, 185, 29, 2);
+    DrawMenuButton(x + 10, y + 141, 185, 29, 3);
+    DrawMenuButton(x + 10, y + 176, 185, 22, 4);
 }
 
-static bool IsInside(float x, float y, float left, float top,
-                     float right, float bottom) {
+// =====================================
+// TOUCH
+// =====================================
+
+static bool IsInside(
+    float x,
+    float y,
+    float left,
+    float top,
+    float right,
+    float bottom
+) {
     return x >= left && x <= right &&
            y >= top && y <= bottom;
 }
@@ -292,36 +439,71 @@ static void HandleMenuTap(int x, int y) {
     float mx = g_ButtonX + 65.0f;
     float my = g_ButtonY;
 
-    if (IsInside(x, y, mx + 10, my + 36, mx + 195, my + 65))
+    if (IsInside(x, y,
+        mx + 10, my + 36,
+        mx + 195, my + 65)) {
+
         FreezeNearest();
-    else if (IsInside(x, y, mx + 10, my + 71, mx + 195, my + 100))
+    }
+    else if (IsInside(x, y,
+        mx + 10, my + 71,
+        mx + 195, my + 100)) {
+
         UnfreezeSelected();
-    else if (IsInside(x, y, mx + 10, my + 106, mx + 195, my + 135))
+    }
+    else if (IsInside(x, y,
+        mx + 10, my + 106,
+        mx + 195, my + 135)) {
+
         FreezeAll();
-    else if (IsInside(x, y, mx + 10, my + 141, mx + 195, my + 170))
+    }
+    else if (IsInside(x, y,
+        mx + 10, my + 141,
+        mx + 195, my + 170)) {
+
         UnfreezeAll();
-    else if (IsInside(x, y, mx + 10, my + 176, mx + 195, my + 202))
+    }
+    else if (IsInside(x, y,
+        mx + 10, my + 176,
+        mx + 195, my + 202)) {
+
         g_MenuOpen = false;
+    }
 }
 
-static void OnTouch(int actionType, int trackNum, int x, int y) {
+static void OnTouch(
+    int actionType,
+    int trackNum,
+    int x,
+    int y
+) {
+    // DOWN
     if (actionType == 0) {
-        if (IsInside(x, y, g_ButtonX, g_ButtonY,
-                     g_ButtonX + 54, g_ButtonY + 54)) {
+        if (IsInside(
+            x, y,
+            g_ButtonX,
+            g_ButtonY,
+            g_ButtonX + 54,
+            g_ButtonY + 54
+        )) {
             g_ButtonHeld = true;
             g_Dragging = false;
+
             g_DragOffsetX = x - g_ButtonX;
             g_DragOffsetY = y - g_ButtonY;
         }
+
         return;
     }
 
+    // MOVE
     if (actionType == 2 && g_ButtonHeld) {
         float nx = (float)x - g_DragOffsetX;
         float ny = (float)y - g_DragOffsetY;
 
         if (nx < 0.0f) nx = 0.0f;
         if (ny < 0.0f) ny = 0.0f;
+
         if (nx > 700.0f) nx = 700.0f;
         if (ny > 400.0f) ny = 400.0f;
 
@@ -330,9 +512,11 @@ static void OnTouch(int actionType, int trackNum, int x, int y) {
 
         g_ButtonX = nx;
         g_ButtonY = ny;
+
         return;
     }
 
+    // UP
     if (actionType != 1)
         return;
 
@@ -351,13 +535,17 @@ static void OnTouch(int actionType, int trackNum, int x, int y) {
 
         long long now = NowMs();
 
-        if (g_PendingTap && now - g_FirstTapTime <= DOUBLE_TAP_MS) {
+        if (g_PendingTap &&
+            now - g_FirstTapTime <= DOUBLE_TAP_MS) {
+
             g_PendingTap = false;
             g_MenuOpen = true;
-        } else {
+        }
+        else {
             g_PendingTap = true;
             g_FirstTapTime = now;
         }
+
         return;
     }
 
@@ -365,9 +553,14 @@ static void OnTouch(int actionType, int trackNum, int x, int y) {
         HandleMenuTap(x, y);
 }
 
+// =====================================
+// GAME UPDATE
+// =====================================
+
 static void OnGameUpdate() {
     if (g_PendingTap &&
         NowMs() - g_FirstTapTime > DOUBLE_TAP_MS) {
+
         g_PendingTap = false;
         FreezeNearest();
     }
@@ -398,9 +591,15 @@ static void OnGameUpdate() {
     }
 
     if (g_SelectedPedRef >= 0 &&
-        FindFrozenIndex(g_SelectedPedRef) < 0)
+        FindFrozenIndex(g_SelectedPedRef) < 0) {
+
         g_SelectedPedRef = -1;
+    }
 }
+
+// =====================================
+// MOD LOAD
+// =====================================
 
 ON_MOD_LOAD() {
     logger->SetTag("Kays NPC Control");
@@ -409,5 +608,5 @@ ON_MOD_LOAD() {
     Events::drawingEvent += OnDrawing;
     Events::touchScreenEvent += OnTouch;
 
-    logger->Info("Kays NPC Control loaded");
+    logger->Info("Kays NPC Control 1.1 loaded");
 }
