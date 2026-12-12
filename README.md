@@ -1,4 +1,4 @@
-NPC FREEZE V1
+NPC FREEZE V1.00
 
 GTA San Andreas Android | AML Plugin
 
@@ -83,7 +83,7 @@ https://youtube.com/@winandls?si=Lq1y8iXz14Crw4Cg
 
 ---
 
-NPC FREEZE V1
+NPC FREEZE V1.00
 
 Made with AML by Winters.
 
