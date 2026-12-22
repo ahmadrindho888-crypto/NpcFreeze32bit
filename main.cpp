@@ -1,7 +1,7 @@
-
 #include <mod/amlmod.h>
 #include <mod/logger.h>
 #include <mod/config.h>
+#include <cstdio>
 
 #include <aml-psdk/game_sa/plugin.h>
 #include <aml-psdk/game_sa/Events.h>
@@ -45,8 +45,8 @@ static const float MENU_H = 360.0f;
 
 static const float ITEM_X = MENU_X + 15.0f;
 static const float ITEM_W = 310.0f;
-static const float ITEM_H = 46.0f;
-static const float ITEM_GAP = 9.0f;
+static const float ITEM_H = 43.0f;
+static const float ITEM_GAP = 8.0f;
 
 // =====================================================
 // PLAYER
@@ -320,24 +320,19 @@ static void DrawTextSafe(
 {
     CFont::PCSetFontStyle(FONT_GOTHIC);
 
-    // Set font color to white.
     CFont::Details.Color =
         CRGBA(255, 255, 255, 255);
 
-    // Reset text alignment.
     CFont::Details.Justify = 0;
     CFont::Details.Centre = 0;
     CFont::Details.RightJustify = 0;
 
-    // Reset background.
     CFont::Details.Background = 0;
     CFont::Details.BackgroundOutline = 0;
 
-    // Reset font effects.
     CFont::Details.Shadow = 0;
     CFont::Details.EdgeAmount = 0;
 
-    // Font configuration.
     CFont::Details.Proportional = 1;
     CFont::Details.ScaleX = scale;
     CFont::Details.ScaleY = scale;
@@ -346,30 +341,57 @@ static void DrawTextSafe(
 }
 
 // =====================================================
-// MENU BUTTON
+// PURPLE / BLACK MENU UI V2
 // =====================================================
 
-static void DrawMenuButton(
+static void DrawMenuRow(
     float x, float y,
-    const char* label)
+    const char* label,
+    const char* status,
+    bool active)
 {
     DrawRect(
         x, y,
         ITEM_W, ITEM_H,
-        CRGBA(0, 145, 255, 245)
+        CRGBA(5, 5, 10, 235)
+    );
+
+    DrawRect(
+        x + 1, y + 1,
+        ITEM_W - 2, ITEM_H - 2,
+        CRGBA(17, 16, 25, 245)
     );
 
     DrawRect(
         x + 2, y + 2,
-        ITEM_W - 4, ITEM_H - 4,
-        CRGBA(12, 20, 34, 250)
+        4, ITEM_H - 4,
+        active
+            ? CRGBA(151, 72, 255, 255)
+            : CRGBA(75, 53, 112, 220)
     );
 
     DrawTextSafe(
         x + 16.0f,
-        y + 13.0f,
-        0.85f,
+        y + 12.0f,
+        0.78f,
         label
+    );
+
+    DrawRect(
+        x + ITEM_W - 82.0f,
+        y + 8.0f,
+        70.0f,
+        27.0f,
+        active
+            ? CRGBA(72, 35, 115, 255)
+            : CRGBA(35, 34, 43, 245)
+    );
+
+    DrawTextSafe(
+        x + ITEM_W - 70.0f,
+        y + 14.0f,
+        0.62f,
+        status
     );
 }
 
@@ -383,19 +405,19 @@ static void OnDrawing()
     DrawRect(
         BUTTON_X + 2, BUTTON_Y + 3,
         BUTTON_SIZE, BUTTON_SIZE,
-        CRGBA(0, 0, 0, 130)
+        CRGBA(0, 0, 0, 150)
     );
 
     DrawRect(
         BUTTON_X, BUTTON_Y,
         BUTTON_SIZE, BUTTON_SIZE,
-        CRGBA(0, 150, 255, 245)
+        CRGBA(112, 48, 205, 255)
     );
 
     DrawRect(
         BUTTON_X + 3, BUTTON_Y + 3,
         48, 48,
-        CRGBA(9, 20, 38, 245)
+        CRGBA(13, 10, 22, 250)
     );
 
     DrawTextSafe(
@@ -412,57 +434,114 @@ static void OnDrawing()
     DrawRect(
         MENU_X, MENU_Y,
         MENU_W, MENU_H,
-        CRGBA(0, 0, 0, 190)
+        CRGBA(0, 0, 0, 210)
     );
 
     DrawRect(
-        MENU_X + 3, MENU_Y + 3,
-        MENU_W - 6, MENU_H - 6,
-        CRGBA(12, 23, 40, 250)
+        MENU_X + 2, MENU_Y + 2,
+        MENU_W - 4, MENU_H - 4,
+        CRGBA(13, 12, 19, 248)
     );
 
-    // TITLE
+    // TOP ACCENT
+    DrawRect(
+        MENU_X + 2, MENU_Y + 2,
+        MENU_W - 4, 4,
+        CRGBA(145, 68, 245, 255)
+    );
+
+    // HEADER
     DrawTextSafe(
-        MENU_X + 20,
-        MENU_Y + 17,
-        1.0f,
+        MENU_X + 17,
+        MENU_Y + 16,
+        0.92f,
         "KAYS NPC CONTROL"
     );
 
-    // TITLE LINE
+    DrawTextSafe(
+        MENU_X + 18,
+        MENU_Y + 39,
+        0.55f,
+        "FREEZE  |  CONTROL  |  TIME STOP"
+    );
+
+    DrawTextSafe(
+        MENU_X + MENU_W - 48,
+        MENU_Y + 17,
+        0.58f,
+        "V2"
+    );
+
     DrawRect(
-        MENU_X + 15,
-        MENU_Y + 48,
-        MENU_W - 30,
-        3,
-        CRGBA(0, 145, 255, 245)
+        MENU_X + 14,
+        MENU_Y + 61,
+        MENU_W - 28,
+        2,
+        CRGBA(112, 53, 190, 255)
     );
 
-    float firstY = MENU_Y + 65.0f;
+    const float firstY = MENU_Y + 72.0f;
+    const bool hasFrozen = g_FrozenCount > 0;
+    const bool hasSelected = g_SelectedPedRef >= 0;
 
-    DrawMenuButton(
+    DrawMenuRow(
         ITEM_X, firstY,
-        "FREEZE NPC [1]"
+        "FREEZE NPC",
+        hasSelected ? "SELECTED" : "READY",
+        hasSelected
     );
 
-    DrawMenuButton(
-        ITEM_X, firstY + 55,
-        "UNFREEZE NPC"
+    DrawMenuRow(
+        ITEM_X, firstY + ITEM_H + ITEM_GAP,
+        "UNFREEZE NPC",
+        hasSelected ? "READY" : "WAIT",
+        hasSelected
     );
 
-    DrawMenuButton(
-        ITEM_X, firstY + 110,
-        "FREEZE ALL"
+    DrawMenuRow(
+        ITEM_X, firstY + (ITEM_H + ITEM_GAP) * 2.0f,
+        "FREEZE ALL",
+        hasFrozen ? "ACTIVE" : "READY",
+        hasFrozen
     );
 
-    DrawMenuButton(
-        ITEM_X, firstY + 165,
-        "UNFREEZE ALL"
+    DrawMenuRow(
+        ITEM_X, firstY + (ITEM_H + ITEM_GAP) * 3.0f,
+        "UNFREEZE ALL",
+        hasFrozen ? "READY" : "CLEAR",
+        false
     );
 
-    DrawMenuButton(
-        ITEM_X, firstY + 220,
-        "CREDIT : WINTERS"
+    // FOOTER
+    DrawRect(
+        MENU_X + 14,
+        MENU_Y + 278,
+        MENU_W - 28,
+        2,
+        CRGBA(112, 53, 190, 255)
+    );
+
+    char countText[48];
+
+    snprintf(
+        countText,
+        sizeof(countText),
+        "FROZEN NPC: %d",
+        g_FrozenCount
+    );
+
+    DrawTextSafe(
+        MENU_X + 18,
+        MENU_Y + 290,
+        0.62f,
+        countText
+    );
+
+    DrawTextSafe(
+        MENU_X + 18,
+        MENU_Y + 316,
+        0.55f,
+        "KAYS MOD  |  ANDROID 32-BIT"
     );
 }
 
@@ -485,7 +564,8 @@ static bool IsInside(
 
 static void HandleMenuTap(int x, int y)
 {
-    float firstY = MENU_Y + 65.0f;
+    const float firstY = MENU_Y + 72.0f;
+    const float rowStep = ITEM_H + ITEM_GAP;
 
     if (IsInside(
         x, y,
@@ -497,25 +577,25 @@ static void HandleMenuTap(int x, int y)
     }
     else if (IsInside(
         x, y,
-        ITEM_X, firstY + 55,
+        ITEM_X, firstY + rowStep,
         ITEM_X + ITEM_W,
-        firstY + 55 + ITEM_H))
+        firstY + rowStep + ITEM_H))
     {
         UnfreezeSelected();
     }
     else if (IsInside(
         x, y,
-        ITEM_X, firstY + 110,
+        ITEM_X, firstY + rowStep * 2.0f,
         ITEM_X + ITEM_W,
-        firstY + 110 + ITEM_H))
+        firstY + rowStep * 2.0f + ITEM_H))
     {
         FreezeAll();
     }
     else if (IsInside(
         x, y,
-        ITEM_X, firstY + 165,
+        ITEM_X, firstY + rowStep * 3.0f,
         ITEM_X + ITEM_W,
-        firstY + 165 + ITEM_H))
+        firstY + rowStep * 3.0f + ITEM_H))
     {
         UnfreezeAll();
     }
